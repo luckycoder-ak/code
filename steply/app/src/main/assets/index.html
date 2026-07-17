@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>步阶 Steply</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #EEF2FF;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --text-tertiary: #9CA3AF;
+            --divider: #E5E7EB;
+            --bg-main: #F9FAFB;
+            --bg-card: #FFFFFF;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.5;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+        }
+
+        .page {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: none;
+            padding-bottom: 70px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .stack-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-main);
+            z-index: 100;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stack-page.active {
+            transform: translateX(0);
+        }
+
+        .stack-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            padding-top: calc(12px + env(safe-area-inset-top));
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--divider);
+            min-height: 56px;
+        }
+
+        .stack-header .back-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .stack-header .back-btn:active {
+            background: var(--divider);
+        }
+
+        .stack-header .title {
+            font-size: 17px;
+            font-weight: 600;
+            flex: 1;
+            text-align: center;
+            margin-right: 40px;
+        }
+
+        .stack-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+        }
+
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-top: 1px solid var(--divider);
+            display: flex;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 50;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+            cursor: pointer;
+            color: var(--text-tertiary);
+            transition: color 0.2s;
+        }
+
+        .tab-item.active {
+            color: var(--primary);
+        }
+
+        .tab-item svg {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 2px;
+        }
+
+        .tab-item span {
+            font-size: 11px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            min-height: 48px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:active {
+            opacity: 0.85;
+        }
+
+        .btn-secondary {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--divider);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 13px;
+            min-height: 32px;
+            border-radius: 8px;
+        }
+
+        .input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--divider);
+            border-radius: 12px;
+            font-size: 15px;
+            background: var(--bg-card);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input:focus {
+            border-color: var(--primary);
+        }
+
+        .text-primary { color: var(--text-primary); }
+        .text-secondary { color: var(--text-secondary); }
+        .text-tertiary { color: var(--text-tertiary); }
+        .text-success { color: var(--success); }
+        .text-warning { color: var(--warning); }
+        .text-error { color: var(--error); }
+        .text-primary-color { color: var(--primary); }
+
+        .text-xs { font-size: 11px; }
+        .text-sm { font-size: 13px; }
+        .text-base { font-size: 14px; }
+        .text-lg { font-size: 16px; }
+        .text-xl { font-size: 18px; }
+        .text-2xl { font-size: 22px; }
+
+        .font-medium { font-weight: 500; }
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+
+        .mt-1 { margin-top: 4px; }
+        .mt-2 { margin-top: 8px; }
+        .mt-3 { margin-top: 12px; }
+        .mt-4 { margin-top: 16px; }
+        .mt-6 { margin-top: 24px; }
+        .mt-8 { margin-top: 32px; }
+
+        .mb-1 { margin-bottom: 4px; }
+        .mb-2 { margin-bottom: 8px; }
+        .mb-3 { margin-bottom: 12px; }
+        .mb-4 { margin-bottom: 16px; }
+        .mb-6 { margin-bottom: 24px; }
+
+        .p-4 { padding: 16px; }
+
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .flex-1 { flex: 1; }
+        .gap-2 { gap: 8px; }
+        .gap-3 { gap: 12px; }
+
+        .w-full { width: 100%; }
+        .text-center { text-align: center; }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--divider);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar .fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .task-item {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+
+        .task-item .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .task-item .task-title {
+            font-size: 15px;
+            font-weight: 500;
+            flex: 1;
+            margin-right: 8px;
+        }
+
+        .task-item .task-meta {
+            display: flex;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+        }
+
+        .task-item .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .stage-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 24px;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary-light);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .greeting-section {
+            padding: 20px 16px 16px;
+            background: var(--bg-card);
+        }
+
+        .greeting {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .greeting-sub {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 20px 16px 12px;
+        }
+
+        .section-title-sm {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .goal-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #7C3AED 100%);
+            color: white;
+            padding: 24px 16px;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .goal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .goal-progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .goal-progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .goal-progress-bar .fill {
+            height: 100%;
+            background: white;
+            border-radius: 3px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .time-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .time-option {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid var(--divider);
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg-card);
+        }
+
+        .time-option.active {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: white;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stage-section {
+            margin-bottom: 20px;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stage-number {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .stage-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .preview-task {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 8px;
+            margin-left: 38px;
+        }
+
+        .preview-task-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .preview-task-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .preview-task-meta {
+            font-size: 11px;
+            color: var(--text-tertiary);
+        }
+
+        .calendar-container {
+            padding: 0 16px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+
+        .calendar-nav {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .calendar-nav:active {
+            background: var(--divider);
+        }
+
+        .calendar-month {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            padding-bottom: 8px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .calendar-day:active {
+            background: var(--divider);
+        }
+
+        .calendar-day.today {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        .calendar-day.other-month {
+            color: var(--text-tertiary);
+            opacity: 0.5;
+        }
+
+        .calendar-day .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-top: 3px;
+        }
+
+        .status-dot.completed { background: var(--success); }
+        .status-dot.pending { background: var(--warning); }
+        .status-dot.delayed { background: var(--error); }
+
+        .calendar-legend {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            padding: 16px 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 0 16px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 14px 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .ai-suggestion {
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px;
+        }
+
+        .ai-suggestion-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .ai-suggestion-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-left: 8px;
+        }
+
+        .ai-suggestion-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .profile-header {
+            padding: 24px 16px;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+            font-weight: 600;
+            margin-right: 14px;
+        }
+
+        .profile-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .profile-bio {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .settings-group {
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin: 12px 16px;
+            overflow: hidden;
+        }
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--divider);
+            cursor: pointer;
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-item:active {
+            background: var(--bg-main);
+        }
+
+        .settings-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--primary-light);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+
+        .settings-label {
+            flex: 1;
+            font-size: 15px;
+        }
+
+        .settings-value {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-right: 8px;
+        }
+
+        .switch {
+            width: 48px;
+            height: 28px;
+            background: var(--divider);
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .switch.on {
+            background: var(--primary);
+        }
+
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .switch.on::after {
+            transform: translateX(20px);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 150;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-height: 80vh;
+            padding: 20px 16px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            transform: translateY(100%);
+            transition: transform 0.3s;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .markdown-content h1 { font-size: 20px; font-weight: 700; margin: 16px 0 10px; }
+        .markdown-content h2 { font-size: 17px; font-weight: 600; margin: 14px 0 8px; }
+        .markdown-content h3 { font-size: 15px; font-weight: 600; margin: 12px 0 6px; }
+        .markdown-content p { margin: 8px 0; line-height: 1.7; color: var(--text-secondary); font-size: 14px; }
+        .markdown-content ul, .markdown-content ol { margin: 8px 0; padding-left: 20px; color: var(--text-secondary); }
+        .markdown-content li { margin: 4px 0; line-height: 1.6; font-size: 14px; }
+        .markdown-content code { background: var(--bg-main); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: monospace; }
+        .markdown-content pre { background: var(--bg-main); padding: 12px; border-radius: 8px; overflow-x: auto; margin: 10px 0; }
+        .markdown-content pre code { background: none; padding: 0; }
+        .markdown-content strong { color: var(--text-primary); font-weight: 600; }
+        .markdown-content blockquote { border-left: 3px solid var(--primary); padding-left: 12px; margin: 10px 0; color: var(--text-secondary); }
+
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--divider);
+        }
+
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--divider);
+            border-radius: 6px;
+            margin-right: 12px;
+            margin-top: 1px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .checkbox.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .checklist-text {
+            flex: 1;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .checklist-text.done {
+            color: var(--text-tertiary);
+            text-decoration: line-through;
+        }
+
+        .rating-options {
+            display: flex;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .rating-option {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--divider);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+
+        .rating-option.active {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .note-input {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 1px solid var(--divider);
+            border-radius: 10px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            background: var(--bg-main);
+        }
+
+        .note-input:focus {
+            border-color: var(--primary);
+        }
+
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 300;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .day-tasks-modal .day-date {
+            font-size: 15px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .api-key-display {
+            font-family: monospace;
+            font-size: 13px;
+            background: var(--bg-main);
+            padding: 10px 12px;
+            border-radius: 8px;
+            word-break: break-all;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: calc(80px + env(safe-area-inset-bottom));
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+            z-index: 40;
+            transition: transform 0.2s;
+        }
+
+        .fab:active {
+            transform: scale(0.95);
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--divider);
+            margin: 12px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 今日打卡页 -->
+        <div class="page active" id="page-today">
+            <div id="today-content"></div>
+            <div class="fab" onclick="navigateToCreateGoal()" id="fab-create">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 日历视图页 -->
+        <div class="page" id="page-calendar">
+            <div class="goal-header">
+                <div class="goal-title" id="calendar-goal-title">我的目标</div>
+                <div class="goal-progress-info">
+                    <span id="calendar-progress-text">0%</span>
+                    <span id="calendar-days-info">0天</span>
+                </div>
+                <div class="goal-progress-bar">
+                    <div class="fill" id="calendar-progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <div class="calendar-nav" onclick="prevMonth()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </div>
+                    <div class="calendar-month" id="calendar-month"></div>
+                    <div class="calendar-nav" onclick="nextMonth()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </div>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div class="calendar-grid" id="calendar-grid"></div>
+                <div class="calendar-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--success)"></div>已完成</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--warning)"></div>待打卡</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--error)"></div>已顺延</div>
+                    <div class="legend-item"><div class="legend-dot" style="background: var(--primary)"></div>今日</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据看板页 -->
+        <div class="page" id="page-stats">
+            <div class="goal-header">
+                <div class="goal-title" id="stats-goal-title">数据看板</div>
+                <div class="text-sm" style="opacity: 0.9; margin-top: 4px;">持续进步，见证成长</div>
+            </div>
+            <div class="mt-4">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-checkin-rate">0%</div>
+                        <div class="stat-label">打卡率</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-streak">0</div>
+                        <div class="stat-label">连续天数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-hours">0h</div>
+                        <div class="stat-label">累计时长</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">目标进度</div>
+            <div class="card" style="margin: 0 16px;">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="font-medium" id="stats-goal-name">暂无目标</span>
+                    <span class="text-sm text-secondary" id="stats-goal-progress">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="fill" id="stats-progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between mt-2 text-xs text-tertiary">
+                    <span id="stats-task-count">0/0 任务</span>
+                    <span id="stats-end-date">--</span>
+                </div>
+            </div>
+
+            <div class="section-title">AI 优化建议</div>
+            <div class="ai-suggestion">
+                <div class="ai-suggestion-header">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                        <path d="M12 2a10 10 0 0 1 10 10h-10V2z"></path>
+                        <path d="M12 12l9-3-9-3v6z"></path>
+                    </svg>
+                    <span class="ai-suggestion-title">学习建议</span>
+                </div>
+                <div class="ai-suggestion-text" id="ai-suggestion-text">
+                    开始你的第一个目标，AI 将根据你的学习情况为你提供个性化建议。
+                </div>
+            </div>
+        </div>
+
+        <!-- 我的/设置页 -->
+        <div class="page" id="page-profile">
+            <div class="profile-header">
+                <div class="avatar">S</div>
+                <div>
+                    <div class="profile-name">步阶用户</div>
+                    <div class="profile-bio">每天进步一点点</div>
+                </div>
+            </div>
+
+            <div class="settings-group mt-4">
+                <div class="settings-item" onclick="openApiKeyModal()">
+                    <div class="settings-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round">
+                            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                        </svg>
+                    </div>
+                    <span class="settings-label">DeepSeek API Key</span>
+                    <span class="settings-value" id="api-key-status">未配置</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-item">
+                    <div class="settings-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                    </div>
+                    <span class="settings-label">每日提醒</span>
+                    <div class="switch" id="switch-reminder" onclick="toggleSwitch('reminder')"></div>
+                </div>
+                <div class="settings-item">
+                    <div class="settings-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </div>
+                    <span class="settings-label">深色模式</span>
+                    <div class="switch" id="switch-darkmode" onclick="toggleSwitch('darkmode')"></div>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-item" onclick="showAbout()">
+                    <div class="settings-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                    </div>
+                    <span class="settings-label">关于</span>
+                    <span class="settings-value">v1.0.0</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="text-center text-xs text-tertiary mt-6 mb-4">
+                步阶 Steply · 让目标触手可及
+            </div>
+        </div>
+
+        <!-- 底部 Tab Bar -->
+        <div class="tab-bar">
+            <div class="tab-item active" data-tab="today" onclick="switchTab('today')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>今日</span>
+            </div>
+            <div class="tab-item" data-tab="calendar" onclick="switchTab('calendar')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>日历</span>
+            </div>
+            <div class="tab-item" data-tab="stats" onclick="switchTab('stats')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                <span>看板</span>
+            </div>
+            <div class="tab-item" data-tab="profile" onclick="switchTab('profile')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <!-- 创建目标页 (Stack) -->
+        <div class="stack-page" id="stack-create">
+            <div class="stack-header">
+                <div class="back-btn" onclick="closeStack('create')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </div>
+                <div class="title">创建目标</div>
+            </div>
+            <div class="stack-content">
+                <div class="form-group">
+                    <div class="form-label">你的目标</div>
+                    <textarea class="input" id="goal-input" rows="3" placeholder="你想达成什么？例如：30天学会Python基础"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <div class="form-label">截止日期</div>
+                    <input type="date" class="input" id="goal-deadline">
+                </div>
+
+                <div class="form-group">
+                    <div class="form-label">每日投入时间</div>
+                    <div class="time-options" id="time-options">
+                        <div class="time-option" data-minutes="15">15分钟</div>
+                        <div class="time-option active" data-minutes="30">30分钟</div>
+                        <div class="time-option" data-minutes="60">1小时</div>
+                        <div class="time-option" data-minutes="120">2小时</div>
+                        <div class="time-option" data-minutes="custom">自定义</div>
+                    </div>
+                    <input type="number" class="input mt-3" id="custom-time" placeholder="自定义分钟数" style="display: none;">
+                </div>
+
+                <div class="mt-8">
+                    <button class="btn btn-primary w-full" onclick="generatePlan()">
+                        让 AI 帮我拆解
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI 拆解预览页 (Stack) -->
+        <div class="stack-page" id="stack-preview">
+            <div class="stack-header">
+                <div class="back-btn" onclick="closeStack('preview')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </div>
+                <div class="title">你的学习计划</div>
+            </div>
+            <div class="stack-content" id="preview-content">
+                <div class="text-center text-secondary mt-8">加载中...</div>
+            </div>
+            <div style="padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: var(--bg-card); border-top: 1px solid var(--divider); display: flex; gap: 10px;">
+                <button class="btn btn-outline flex-1" onclick="regeneratePlan()">重新生成</button>
+                <button class="btn btn-primary flex-1" onclick="confirmPlan()">确认，开始学习</button>
+            </div>
+        </div>
+
+        <!-- 任务详情页 (Stack) -->
+        <div class="stack-page" id="stack-task-detail">
+            <div class="stack-header">
+                <div class="back-btn" onclick="closeStack('task-detail')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </div>
+                <div class="title">任务详情</div>
+            </div>
+            <div class="stack-content" id="task-detail-content">
+            </div>
+        </div>
+
+        <!-- 加载动画 -->
+        <div class="loading-overlay" id="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+            <div id="loading-text">AI 正在为你规划学习路径…</div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+
+        <!-- API Key 配置 Modal -->
+        <div class="modal-overlay" id="modal-apikey">
+            <div class="modal-content">
+                <div class="modal-title">DeepSeek API Key</div>
+                <p class="text-sm text-secondary mb-3">
+                    API Key 保存在本地，不上传任何服务器。
+                    <a href="https://platform.deepseek.com/" target="_blank" style="color: var(--primary);">去获取 Key</a>
+                </p>
+                <input type="text" class="input" id="apikey-input" placeholder="请输入 API Key（sk- 开头）">
+                <div class="flex gap-3 mt-4">
+                    <button class="btn btn-outline flex-1" onclick="clearApiKey()">清除</button>
+                    <button class="btn btn-primary flex-1" onclick="saveApiKey()">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 当日任务 Modal -->
+        <div class="modal-overlay day-tasks-modal" id="modal-day-tasks">
+            <div class="modal-content">
+                <div class="modal-title">当日任务</div>
+                <div class="day-date" id="modal-day-date"></div>
+                <div id="modal-day-tasks-content"></div>
+                <button class="btn btn-outline w-full mt-4" onclick="closeDayTasksModal()">关闭</button>
+            </div>
+        </div>
+
+        <!-- 关于 Modal -->
+        <div class="modal-overlay" id="modal-about">
+            <div class="modal-content">
+                <div class="modal-title">关于步阶 Steply</div>
+                <div class="text-center mb-4">
+                    <div style="width: 64px; height: 64px; background: var(--primary); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                        <span style="color: white; font-size: 28px; font-weight: 700;">S</span>
+                    </div>
+                    <div class="text-lg font-semibold">步阶 Steply</div>
+                    <div class="text-sm text-secondary">v1.0.0</div>
+                </div>
+                <p class="text-sm text-secondary" style="line-height: 1.8;">
+                    步阶是一款 AI 驱动的目标拆解与自适应学习工具。
+                    输入你的大目标，AI 自动拆解为分阶段、可执行的每日小任务，
+                    帮助你一步步达成目标。
+                </p>
+                <button class="btn btn-primary w-full mt-6" onclick="closeAboutModal()">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
